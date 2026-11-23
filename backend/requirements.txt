@@ -1,0 +1,15 @@
+# requirements.txt
+# كل المكتبات اللي نحتاجها في المشروع
+# : pip install -r requirements.txt
+
+fastapi==0.110.0        # السيرفر الرئيسي
+uvicorn==0.29.0          # يشغّل السيرفر على  localhost
+scikit-learn==1.7.2     # Random Forest والموديلات (لازم نفس النسخة اللي تدرّب عليها model.pkl)
+pandas==2.3.3           # قراءة وتحليل البيانات
+numpy==2.2.6              # العمليات الحسابية
+requests==2.31.0        # يفتح المواقع ويجيب محتواها
+beautifulsoup4==4.12.3  # يحلل HTML للمواقع
+python-whois==0.9.4     # يجيب معلومات الدومين (العمر إلخ)
+nltk==3.8.1             # NLP - تحليل النصوص
+joblib==1.3.2            # حفظ وتحميل الموديل
+python-multipart==0.0.9 # معالجة البيانات في FastAPI
