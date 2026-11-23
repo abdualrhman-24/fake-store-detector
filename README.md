@@ -140,4 +140,4 @@ Results are **AI-based guidance, not a guarantee**. Always verify a store yourse
 
 ---
 
-**Author:** Abdulrahman Hassan Daif Hassan · [GitHub](https://github.com/abdualrhman-24)
+**Author:** Abdulrahman Hassan · [GitHub](https://github.com/abdualrhman-24)
