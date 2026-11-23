@@ -1,6 +1,6 @@
 # 🛡️ Fake Store Detector
 
-**An AI-powered tool that checks whether an online store is trustworthy, built for Saudi shoppers.**
+**An AI-powered tool that checks whether any online store is trustworthy, with extra support for Arabic and Saudi (`.sa`) stores.**
 
 Paste a store link, and the app analyses the website (SSL, domain age, contact/privacy pages, suspicious wording and more) and returns a **Trust Score** from 0 to 100 with a clear verdict.
 
