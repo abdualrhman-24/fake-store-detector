@@ -99,11 +99,12 @@ class AnalyzeResponse(BaseModel):
 # Endpoints (نقاط النهاية)
 # ===================================================
 
-@app.get("/")
+@app.get("/api")
 def root():
     """
     الـ endpoint الرئيسي - للتحقق إن السيرفر يشتغل
-    افتح المتصفح على http://localhost:8000 تشوفه
+    افتح المتصفح على http://localhost:8000/api تشوفه
+    (الصفحة الرئيسية "/" صارت تعرض واجهة الموقع نفسها)
     """
     return {
         "message": "Fake Store Detector API يشتغل ✅",
@@ -237,6 +238,21 @@ async def analyze_store(request: AnalyzeRequest):
             status_code=500,
             detail=f"خطأ في تحليل الموقع: {str(e)}"
         )
+
+
+# ===================================================
+# عرض واجهة الموقع (نسخة الويب من تطبيق Flutter)
+# ===================================================
+# مجلد web فيه ناتج الأمر: flutter build web
+# كذا السيرفر نفسه يعرض الواجهة على "/" ويحلل على "/analyze"
+# فيصير الموقع كله رابط واحد
+# مهم: هذا يكون آخر شي، بعد كل الـ endpoints، عشان ما يغطي عليها
+import os
+from fastapi.staticfiles import StaticFiles
+
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'web')
+if os.path.isdir(WEB_DIR):
+    app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
 
 # ===================================================

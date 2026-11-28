@@ -2,8 +2,9 @@
 # كل المكتبات اللي نحتاجها في المشروع
 # : pip install -r requirements.txt
 
-fastapi==0.110.0        # السيرفر الرئيسي
-uvicorn==0.29.0          # يشغّل السيرفر على  localhost
+fastapi==0.162.5        # السيرفر الرئيسي
+uvicorn==0.54.0          # يشغّل السيرفر على  localhost
+pydantic==2.13.2         # التحقق من البيانات (يستخدمه FastAPI)
 scikit-learn==1.7.2     # Random Forest والموديلات (لازم نفس النسخة اللي تدرّب عليها model.pkl)
 pandas==2.3.3           # قراءة وتحليل البيانات
 numpy==2.2.6              # العمليات الحسابية

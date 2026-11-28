@@ -1,0 +1,16 @@
+# render.yaml - إعدادات النشر على Render.com
+# Render يقرا هذا الملف ويشغّل السيرفر تلقائياً
+# السيرفر (backend) يعرض واجهة الموقع (backend/web) ويحلل الروابط (/analyze) من نفس الرابط
+
+services:
+  - type: web
+    name: fake-store-detector
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.10.12

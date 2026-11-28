@@ -39,7 +39,12 @@ class ApiService {
   /// في مرحلة التطوير يتم استخدام localhost
   /// ملاحظة: في حالة تشغيل التطبيق على محاكي Android
   /// يتم استخدام 10.0.2.2 للوصول إلى السيرفر المحلي
-  static const String _baseUrl = 'http://localhost:8000';
+  ///
+  /// عند النشر على الإنترنت نبني نسخة الويب بـ:
+  ///   flutter build web --dart-define=API_URL=
+  /// فيصير العنوان فاضي، والتطبيق يكلّم نفس السيرفر اللي فتح منه الصفحة
+  static const String _baseUrl =
+      String.fromEnvironment('API_URL', defaultValue: 'http://localhost:8000');
 
   /// هذه الدالة تمثل العملية الأساسية في النظام،
   /// حيث تقوم بإرسال رابط المتجر إلى السيرفر
@@ -52,7 +57,10 @@ class ApiService {
 
       /// تحديد مسار الـ API المسؤول عن عملية التحليل
       /// endpoint
-      final uri = Uri.parse('$_baseUrl/analyze');
+      /// لو العنوان فاضي (نسخة الإنترنت) نستخدم نفس عنوان الموقع الحالي
+      final uri = _baseUrl.isEmpty
+          ? Uri.base.resolve('/analyze')
+          : Uri.parse('$_baseUrl/analyze');
 
       /// إرسال طلب POST إلى السيرفر مع تمرير الرابط بصيغة JSON
       final response = await http.post(
