@@ -288,6 +288,8 @@ def _extract_content_features(url: str) -> dict:
         'num_images': 0,
         'num_links': 0,
         'num_forms': 0,
+        # ما قدرنا نفتح الصفحة أصلاً - نعتمد على الموديل الاحتياطي
+        'page_blocked': 1,
     }
 
     try:
@@ -318,7 +320,10 @@ def _extract_content_features(url: str) -> dict:
                          'access denied', 'verify you are human', 'are you a robot']
         raw_html = response.text.lower()
         looks_blocked = response.status_code in (401, 403, 429, 503) or any(s in raw_html for s in blocked_signs)
-        page_blocked = 1 if looks_blocked and len(all_links) < 5 else 0
+
+        # ونفس الشي لو الصفحة شبه فاضية (أقل من 3 روابط) - غالباً مبنية بالجافاسكربت (مثل نون)
+        # يعني ما نقدر نقرا محتواها، فنعتمد على الموديل الاحتياطي (الدومين والأمان)
+        page_blocked = 1 if (looks_blocked and len(all_links) < 5) or len(all_links) < 3 else 0
 
         # كلمات نبحث عنها بالإنجليزي والعربي - لو لقينا أي وحدة منها نعتبر الصفحة موجودة
         contact_words = ['contact', 'support', 'help', 'تواصل', 'اتصل', 'مساعدة', 'الدعم']

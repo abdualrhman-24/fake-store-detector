@@ -68,6 +68,16 @@ except FileNotFoundError:
     scaler = None
     feature_names = []
 
+# الموديل الاحتياطي: يعتمد على معلومات الدومين والأمان فقط
+# نستخدمه لما الموقع يحجب فحص الصفحة (Cloudflare مثلاً)
+DOMAIN_MODEL_PATH = 'model_domain.pkl'
+try:
+    domain_model_data = joblib.load(DOMAIN_MODEL_PATH)
+    print("✅ تم تحميل الموديل الاحتياطي!")
+except FileNotFoundError:
+    print("⚠️ ما لقينا model_domain.pkl - المواقع المحجوبة بتطلع 'تعذّر التحليل'")
+    domain_model_data = None
+
 
 # ===================================================
 # نماذج البيانات (Pydantic Models)
@@ -216,12 +226,28 @@ async def analyze_store(request: AnalyzeRequest):
         }
 
         # لو الموقع حجب الفحص الآلي (Cloudflare مثلاً)، تحليل المحتوى ما يعتمد عليه
-        # فبدل ما نحكم عليه غلط، نرجع نتيجة "غير مؤكدة" (50 = المنطقة الصفراء)
+        # فنستخدم الموديل الاحتياطي اللي يعتمد على الدومين والأمان بس
         if display_features['page_blocked']:
-            print("⚠️ الموقع حجب الفحص الآلي - النتيجة غير مؤكدة")
-            trust_score = 50.0
-            is_fake = False
-            verdict = "Unverified"
+            if domain_model_data is not None:
+                d_names = domain_model_data['feature_names']
+                X_d = pd.DataFrame(
+                    [{n: float(raw_features.get(n, 0) or 0) for n in d_names}],
+                    columns=d_names,
+                )
+                X_d_scaled = domain_model_data['scaler'].transform(X_d)
+                d_probs = domain_model_data['model'].predict_proba(X_d_scaled)[0]
+                prediction = int(domain_model_data['model'].predict(X_d_scaled)[0])
+                confidence = float(d_probs[prediction])
+                trust_score = float(d_probs[0]) * 100
+                is_fake = bool(prediction == 1)
+                verdict = "Fake" if is_fake else "Legitimate"
+                print(f"🛡️ الصفحة محجوبة - استخدمنا الموديل الاحتياطي: {verdict} ({trust_score:.1f})")
+            else:
+                # ما فيه موديل احتياطي: نرجع نتيجة "غير مؤكدة" (50 = المنطقة الصفراء)
+                print("⚠️ الموقع حجب الفحص الآلي - النتيجة غير مؤكدة")
+                trust_score = 50.0
+                is_fake = False
+                verdict = "Unverified"
 
         return AnalyzeResponse(
             is_fake=is_fake,

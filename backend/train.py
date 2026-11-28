@@ -209,6 +209,44 @@ def save_model(model, scaler, feature_names):
     print("✅ تم حفظ الموديل بنجاح!")
 
 
+# ===================================================
+# الموديل الاحتياطي (Fallback Model)
+# ===================================================
+# بعض المواقع الكبيرة (مثل المحمية بـ Cloudflare) تحجب فحص الصفحة
+# بس نقدر نعرف عنها معلومات الدومين والأمان (SSL + WHOIS + شكل الرابط)
+# لأنها ما تجي من الصفحة نفسها
+# فندرّب موديل ثاني يعتمد على هذي المعلومات بس، ونستخدمه لما الصفحة محجوبة
+DOMAIN_MODEL_PATH = 'model_domain.pkl'
+
+DOMAIN_FEATURES = [
+    'has_at_symbol', 'has_ip_address', 'num_digits_in_domain', 'domain_length',
+    'has_https', 'ssl_valid', 'ssl_days_remaining',
+    'domain_age_days', 'days_until_expiry', 'is_old_domain',
+    'domain_age_known', 'is_saudi_domain',
+]
+
+
+def train_domain_model(X, y):
+    """
+    يدرّب الموديل الاحتياطي على مزايا الدومين والأمان فقط
+    ويحفظه في model_domain.pkl
+    """
+    print("\n" + "=" * 50)
+    print("🛡️ تدريب الموديل الاحتياطي (مزايا الدومين والأمان فقط)")
+    print("=" * 50)
+
+    # نختار مزايا الدومين الموجودة في البيانات
+    cols = [c for c in DOMAIN_FEATURES if c in X.columns]
+    X_domain = X[cols]
+
+    # نفس خطوات الموديل الرئيسي: تقسيم + تطبيع + تدريب + تقييم
+    model, scaler, X_test, y_test = train_model(X_domain, y)
+    evaluate_model(model, X_test, y_test)
+
+    joblib.dump({'model': model, 'scaler': scaler, 'feature_names': cols}, DOMAIN_MODEL_PATH)
+    print(f"💾 تم حفظ الموديل الاحتياطي في: {DOMAIN_MODEL_PATH}")
+
+
 def create_sample_dataset():
     """
     ينشئ dataset بسيط للتجربة لو ما عندك ملف CSV
@@ -310,6 +348,9 @@ if __name__ == '__main__':
 
     # 4. نحفظ الموديل
     save_model(model, scaler, list(X.columns))
+
+    # 5. ندرّب الموديل الاحتياطي (للمواقع اللي تحجب فحص الصفحة)
+    train_domain_model(X, y)
 
     print("\n✅ اكتمل التدريب! الموديل جاهز للاستخدام.")
     print("الآن شغّل: python main.py")

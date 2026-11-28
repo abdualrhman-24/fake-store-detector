@@ -67,9 +67,16 @@ class _ResultScreenState extends State<ResultScreen>
   /// في هذي الحالة ما نقدر نحكم عليه، فنعرض "تعذّر التحليل" بدل حكم غلط
   bool get _isBlocked => widget.result.features['page_blocked'] == true;
 
+  /// هل السيرفر استخدم الموديل الاحتياطي (معلومات الدومين والأمان فقط)؟
+  /// يصير لما الصفحة محجوبة بس السيرفر قدر يعطي حكم من الدومين
+  bool get _usedFallback => _isBlocked && widget.result.verdict != 'Unverified';
+
+  /// الصفحة محجوبة وما قدرنا نعطي حكم أبداً
+  bool get _noVerdict => _isBlocked && !_usedFallback;
+
   /// إرجاع نص الحكم النهائي حسب درجة الثقة
   String _getStatusText() {
-    if (_isBlocked) return tr('تعذّر تحليل الموقع ⚠', 'Could not analyze site ⚠');
+    if (_noVerdict) return tr('تعذّر تحليل الموقع ⚠', 'Could not analyze site ⚠');
     final score = widget.result.trustScore;
     if (score >= 80) return tr('متجر موثوق ✓', 'Trusted store ✓');
     if (score >= 50) return tr('تحقق قبل الشراء ⚠', 'Verify before buying ⚠');
@@ -78,7 +85,12 @@ class _ResultScreenState extends State<ResultScreen>
 
   /// وصف إضافي يوضح نتيجة التحليل للمستخدم
   String _getStatusDescription() {
-    if (_isBlocked) {
+    if (_usedFallback) {
+      return tr(
+          'تم التحليل بناءً على معلومات الدومين والأمان فقط، لأننا ما قدرنا نقرأ محتوى الصفحة (محمية أو مبنية بالجافاسكربت)',
+          'Analyzed using domain and security info only, because the page content could not be read (protected or built with JavaScript)');
+    }
+    if (_noVerdict) {
       return tr(
           'الموقع يمنع الفحص الآلي (حماية مثل Cloudflare) - تحقق بنفسك من وجود سجل تجاري أو توثيق "معروف"',
           'The site blocks automated checks (e.g. Cloudflare) - verify its commercial registration yourself');
@@ -99,7 +111,7 @@ class _ResultScreenState extends State<ResultScreen>
 
   /// أيقونة الحكم حسب درجة الثقة
   IconData _getStatusIcon() {
-    if (_isBlocked) return Icons.shield_outlined;
+    if (_noVerdict) return Icons.shield_outlined;
     final score = widget.result.trustScore;
     if (score >= 80) return Icons.verified_rounded;
     if (score >= 50) return Icons.help_outline_rounded;
@@ -260,6 +272,9 @@ class _ResultScreenState extends State<ResultScreen>
       icon: Icons.link_rounded,
       child: Text(
         widget.url,
+        /// الرابط دايماً يُكتب من اليسار لليمين حتى في الواجهة العربية
+        /// (بدونها تنتقل الشرطة "/" لأول الرابط: /https://salla.com)
+        textDirection: TextDirection.ltr,
         style: const TextStyle(
           fontSize: 13,
           color: Color(0xFF0A84FF),
@@ -302,6 +317,11 @@ class _ResultScreenState extends State<ResultScreen>
     /// تلوين القيمة حسب نوعها (Boolean)
     if (value is bool) {
       valueColor = value ? const Color(0xFF30D158) : const Color(0xFFFF453A);
+    }
+
+    /// الصفحة محجوبة: القيمة غير معروفة، فنعرضها بلون محايد
+    if (_isBlocked && _pageKeys.contains(key)) {
+      valueColor = Colors.white.withOpacity(0.4);
     }
 
     return Padding(
@@ -353,7 +373,14 @@ class _ResultScreenState extends State<ResultScreen>
   }
 
   /// تنسيق القيمة حسب نوعها
+  /// المزايا اللي تجي من محتوى الصفحة نفسها
+  /// لو الموقع حجب الصفحة، ما نعرف قيمتها فعلاً
+  static const _pageKeys = {'has_contact', 'has_about', 'has_privacy', 'scam_words', 'urgency_words'};
+
   String _formatValue(String key, dynamic value) {
+    /// الصفحة محجوبة: ما شفنا المحتوى، فنعرض "—" بدل "لا ✗" الغلط
+    if (_isBlocked && _pageKeys.contains(key)) return '—';
+
     if (value is bool) return value ? tr('نعم ✓', 'Yes ✓') : tr('لا ✗', 'No ✗');
 
     /// عمر الدومين: نعرضه بالسنين، أو "غير معروف" لو ما قدرنا نعرفه (مثل دومينات .sa)

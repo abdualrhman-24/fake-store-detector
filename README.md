@@ -6,6 +6,9 @@ Paste a store link, and the app analyses the website (SSL, domain age, contact/p
 
 > 🎓 Graduation project. Bilingual interface: **Arabic / English** 🌐
 
+### 🔗 Live demo: **https://fake-store-detector.onrender.com**
+*(Free hosting: the first visit after a period of inactivity can take ~50 seconds to wake up.)*
+
 ---
 
 ## 📸 Screenshots
@@ -24,7 +27,7 @@ Paste a store link, and the app analyses the website (SSL, domain age, contact/p
   - 🔴 **below 50**: Suspicious store
 - **Arabic-aware analysis**: detects pages such as "تواصل معنا" and "من نحن", not just English keywords
 - **Saudi `.sa` domain support**: `.sa` domains require Saudi commercial registration, which is used as a trust signal. Domains whose age can't be retrieved are treated as *unknown*, not *new*
-- **Honest about what it can't see**: if a site blocks automated checks (e.g. Cloudflare), the app says *"Could not analyse"* instead of wrongly flagging it as fraud
+- **Fallback model for protected sites**: if a site blocks page analysis (e.g. Cloudflare), a second model scores it using only domain and security signals (SSL, WHOIS age, `.sa`, URL shape), and the app says so clearly instead of wrongly flagging the store
 - **Bilingual UI** with automatic right-to-left / left-to-right layout
 - Press **Enter** to analyse
 
@@ -66,6 +69,7 @@ The model is trained on **222 real websites**, collected with the project's own 
 - `.sa` domains returned no WHOIS creation date, so Saudi stores looked "brand new" → added `domain_age_known` and `is_saudi_domain` features
 - The model learned "long URL = fake" because legitimate samples were only homepages → added real product pages and removed URL-length features
 - Cloudflare-protected stores were flagged as fraud → added detection of bot-protection pages
+- Once hosted in the cloud, big stores (e.g. Jarir, Salla) blocked the server's data-centre IP → added a **fallback model** trained on domain and security features only (~97% cross-validation accuracy)
 
 ---
 
@@ -115,7 +119,9 @@ fake-store-detector/
 │   ├── collect_data.py            # builds the dataset from URL lists
 │   ├── update_domain_features.py  # adds domain features to existing data
 │   ├── dataset_real.csv           # 222 labelled websites
-│   └── model.pkl                  # trained model
+│   ├── model.pkl                  # main model (all 23 features)
+│   ├── model_domain.pkl           # fallback model (domain & security features only)
+│   └── web/                       # Flutter web build served by the backend
 ├── app/                           # Flutter application
 │   └── lib/
 │       ├── lang.dart              # Arabic / English switching
